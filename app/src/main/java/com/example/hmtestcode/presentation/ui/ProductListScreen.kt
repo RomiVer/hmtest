@@ -47,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.example.hmtestcode.R
 import com.example.hmtestcode.domain.model.ColorSwatch
 import com.example.hmtestcode.domain.model.Product
 import com.example.hmtestcode.presentation.ProductListEvent
@@ -96,7 +99,10 @@ fun ProductListScreen(
                     },
                     containerColor = Color.Black,
                     contentColor = Color.White,
-                    modifier = Modifier.semantics { contentDescription = "Scroll to top" },
+                    modifier = run {
+                        val scrollToTop = stringResource(R.string.a11y_scroll_to_top)
+                        Modifier.semantics { contentDescription = scrollToTop }
+                    },
                 ) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowUp,
@@ -132,12 +138,15 @@ fun ProductListScreen(
 
 @Composable
 private fun LoadingContent() {
+    val loadingProducts = stringResource(R.string.a11y_loading_products)
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.semantics { contentDescription = "Loading products" },
+            modifier = Modifier.semantics {
+                contentDescription = loadingProducts
+            },
         )
     }
 }
@@ -158,7 +167,7 @@ private fun EmptyContent(message: String, onEvent: (ProductListEvent) -> Unit) {
         )
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = { onEvent(ProductListEvent.Retry) }) {
-            Text("Try again")
+            Text(stringResource(R.string.action_try_again))
         }
     }
 }
@@ -181,7 +190,7 @@ private fun ErrorContent(message: String, onEvent: (ProductListEvent) -> Unit) {
         )
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = { onEvent(ProductListEvent.Retry) }) {
-            Text("Retry")
+            Text(stringResource(R.string.action_retry))
         }
     }
 }
@@ -193,6 +202,10 @@ private fun ProductGrid(
     snackbarHostState: SnackbarHostState,
     onEvent: (ProductListEvent) -> Unit,
 ) {
+    val retryLabel = stringResource(R.string.action_retry)
+    val productGrid = stringResource(R.string.a11y_product_grid)
+    val loadingMoreProducts = stringResource(R.string.a11y_loading_more_products)
+
     // Trigger next-page load when near bottom
     LaunchedEffect(gridState) {
         snapshotFlow {
@@ -213,7 +226,7 @@ private fun ProductGrid(
         val error = state.nextPageError ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = error,
-            actionLabel = "Retry",
+            actionLabel = retryLabel,
             duration = SnackbarDuration.Indefinite,
         )
         if (result == SnackbarResult.ActionPerformed) {
@@ -226,6 +239,9 @@ private fun ProductGrid(
         state = gridState,
         horizontalArrangement = Arrangement.spacedBy(1.dp),
         verticalArrangement = Arrangement.spacedBy(48.dp),
+        modifier = Modifier.semantics {
+            contentDescription = productGrid
+        },
     ) {
         itemsIndexed(
             items = state.products,
@@ -244,7 +260,7 @@ private fun ProductGrid(
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.semantics {
-                            contentDescription = "Loading more products"
+                            contentDescription = loadingMoreProducts
                         },
                     )
                 }
@@ -255,15 +271,24 @@ private fun ProductGrid(
 
 @Composable
 private fun ProductCard(product: Product) {
+    val priceText = product.formattedPrice ?: stringResource(R.string.price_unavailable)
+    val productDescription = stringResource(
+        R.string.a11y_product_description,
+        product.name,
+        priceText,
+    )
+
     Column(
-        modifier = Modifier
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = productDescription
+        }
     ) {
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(product.imageUrl)
                 .crossfade(true)
                 .build(),
-            contentDescription = product.name,
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
@@ -310,24 +335,30 @@ private const val MAX_VISIBLE_SWATCHES = 3
 private fun ColorSwatchRow(swatches: List<ColorSwatch>) {
     val visible = swatches.take(MAX_VISIBLE_SWATCHES)
     val remaining = swatches.size - MAX_VISIBLE_SWATCHES
+    val swatchCountDescription = stringResource(
+        R.string.a11y_available_colors,
+        swatches.size,
+    )
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clearAndSetSemantics {
+            contentDescription = swatchCountDescription
+        },
+    ) {
         visible.forEach { swatch ->
             val color = swatch.hex?.toComposeColor() ?: Color.Gray
             Box(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(color)
-                    .semantics {
-                        contentDescription = swatch.name ?: "Color swatch"
-                    },
+                    .background(color),
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
         if (remaining > 0) {
             Text(
-                text = "+$remaining",
+                text = stringResource(R.string.a11y_more_colors, remaining),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

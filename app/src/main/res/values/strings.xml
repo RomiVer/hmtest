@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">HMtestcode</string>
+    <string name="a11y_scroll_to_top">Scroll to top</string>
+    <string name="a11y_loading_products">Loading products</string>
+    <string name="a11y_product_grid">Product grid</string>
+    <string name="a11y_loading_more_products">Loading more products</string>
+    <string name="a11y_product_description">%1$s, %2$s</string>
+    <string name="a11y_available_colors">Available colors: %1$d</string>
+    <string name="a11y_more_colors">+%1$d more</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_retry">Retry</string>
+    <string name="price_unavailable">Price unavailable</string>
 </resources>
